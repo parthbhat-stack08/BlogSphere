@@ -1,31 +1,31 @@
+
 import { BookOpen, Search, Menu } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 function Navbar() {
   return (
     <header className="navbar">
       <div className="container navbar-inner">
-        <a href="/" className="brand">
+        <Link to="/" className="brand">
           <BookOpen size={25} />
           <span>BlogSphere</span>
-        </a>
+        </Link>
 
         <nav className="nav-links">
-          <a href="/">Home</a>
-          <a href="#blogs">Explore</a>
-          <a href="#about">About</a>
+          <Link to="/">Home</Link>
+          <Link to="/blogs">Explore</Link>
+          <Link to="/about">About</Link>
+          <Link to="/contact">Contact</Link>
         </nav>
 
         <div className="nav-actions">
           <button className="icon-button" aria-label="Search">
             <Search size={19} />
           </button>
-
-          <a href="#login" className="login-link">Sign in</a>
-
-          <a href="#register" className="btn btn-primary nav-cta">
+          <Link to="/login" className="login-link">Sign in</Link>
+          <Link to="/register" className="btn btn-primary nav-cta">
             Get started
-          </a>
-
+          </Link>
           <button className="mobile-menu" aria-label="Menu">
             <Menu size={22} />
           </button>

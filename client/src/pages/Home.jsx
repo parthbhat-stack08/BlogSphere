@@ -1,3 +1,5 @@
+
+import { Link } from 'react-router-dom';
 import BlogCard from '../components/blog/BlogCard';
 
 const blogs = [
@@ -47,9 +49,9 @@ function Home() {
           Discover thoughtful stories, fresh perspectives and ideas
           from writers around the world.
         </p>
-        <a href="/blogs" className="btn btn-primary hero-button">
+        <Link to="/blogs" className="btn btn-primary hero-button">
           Explore stories →
-        </a>
+        </Link>
         <div className="hero-note">
           <span></span>
           A space for curious minds and creative thinkers
@@ -62,7 +64,7 @@ function Home() {
             <span className="hero-label">OUR COMMUNITY</span>
             <h2 className="section-title">Latest stories</h2>
           </div>
-          <a href="/blogs" className="view-all">Explore all →</a>
+          <Link to="/blogs" className="view-all">Explore all →</Link>
         </div>
 
         <div className="blog-grid">
@@ -81,9 +83,9 @@ function Home() {
             to be shared.
           </h2>
           <p>Join our community of curious readers and creative writers.</p>
-          <a href="/register" className="btn btn-light">
+          <Link to="/register" className="btn btn-light">
             Join the community →
-          </a>
+          </Link>
         </div>
       </section>
     </>
