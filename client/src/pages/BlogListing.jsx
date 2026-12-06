@@ -1,57 +1,61 @@
-import { useState } from 'react';
+
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import BlogCard from '../components/blog/BlogCard';
-
-const blogs = [
-  {
-    id: 1,
-    category: 'Technology',
-    title: 'The Future of Web Development Is More Exciting Than Ever',
-    excerpt: 'Explore the technologies and ideas shaping the next generation of the web.',
-    author: 'Alex Morgan',
-    date: 'Dec 02, 2026',
-    readTime: '6 min read',
-    image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=900',
-  },
-  {
-    id: 2,
-    category: 'Design',
-    title: 'Designing Digital Experiences That People Remember',
-    excerpt: 'A closer look at simplicity, creativity and meaningful user experiences.',
-    author: 'Sarah Williams',
-    date: 'Dec 01, 2026',
-    readTime: '5 min read',
-    image: 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=900',
-  },
-  {
-    id: 3,
-    category: 'Lifestyle',
-    title: 'Why Building Consistent Habits Changes Everything',
-    excerpt: 'Small daily improvements can create extraordinary long-term results.',
-    author: 'James Wilson',
-    date: 'Nov 29, 2026',
-    readTime: '4 min read',
-    image: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=900',
-  },
-];
+import LoadingSpinner from '../components/common/LoadingSpinner';
+import ErrorMessage from '../components/common/ErrorMessage';
+import api from '../services/api';
 
 function BlogListing() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
+  const [blogs, setBlogs] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const categories = ['All', 'Technology', 'Design', 'Lifestyle'];
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        setError('');
 
-  const filteredBlogs = blogs.filter((blog) => {
-    const matchesSearch =
-      blog.title.toLowerCase().includes(search.toLowerCase()) ||
-      blog.excerpt.toLowerCase().includes(search.toLowerCase());
+        const [blogsResponse, categoriesResponse] = await Promise.all([
+          api.get('/blogs'),
+          api.get('/categories'),
+        ]);
 
-    const matchesCategory =
-      category === 'All' || blog.category === category;
+        setBlogs(blogsResponse.data.data || []);
+        setCategories(categoriesResponse.data.data || []);
+      } catch (err) {
+        setError(
+          err.response?.data?.message ||
+          'Unable to load stories. Please try again.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
 
-    return matchesSearch && matchesCategory;
-  });
+    fetchData();
+  }, []);
+
+  const filteredBlogs = useMemo(() => {
+    return blogs.filter((blog) => {
+      const searchText = search.toLowerCase();
+
+      const matchesSearch =
+        blog.title?.toLowerCase().includes(searchText) ||
+        blog.excerpt?.toLowerCase().includes(searchText) ||
+        blog.tags?.some((tag) => tag.toLowerCase().includes(searchText));
+
+      const matchesCategory =
+        category === 'All' || blog.category?.slug === category;
+
+      return matchesSearch && matchesCategory;
+    });
+  }, [blogs, search, category]);
 
   return (
     <section className="container section">
@@ -82,36 +86,56 @@ function BlogListing() {
       </div>
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '25px 0' }}>
+        <button
+          onClick={() => setCategory('All')}
+          className="btn"
+          style={{
+            background: category === 'All' ? 'var(--color-primary)' : 'white',
+            color: category === 'All' ? 'white' : 'var(--color-dark)',
+            border: '1px solid var(--color-border)',
+          }}
+        >
+          All
+        </button>
+
         {categories.map((item) => (
           <button
-            key={item}
-            onClick={() => setCategory(item)}
+            key={item._id}
+            onClick={() => setCategory(item.slug)}
             className="btn"
             style={{
-              background: category === item ? 'var(--color-primary)' : 'white',
-              color: category === item ? 'white' : 'var(--color-dark)',
+              background: category === item.slug ? 'var(--color-primary)' : 'white',
+              color: category === item.slug ? 'white' : 'var(--color-dark)',
               border: '1px solid var(--color-border)',
             }}
           >
-            {item}
+            {item.name}
           </button>
         ))}
       </div>
 
-      <p className="text-muted" style={{ marginBottom: 20 }}>
-        {filteredBlogs.length} stories found
-      </p>
+      {loading ? (
+        <LoadingSpinner message="Loading stories..." />
+      ) : error ? (
+        <ErrorMessage message={error} />
+      ) : (
+        <>
+          <p className="text-muted" style={{ marginBottom: 20 }}>
+            {filteredBlogs.length} stories found
+          </p>
 
-      <div className="blog-grid">
-        {filteredBlogs.map((blog) => (
-          <BlogCard key={blog.id} blog={blog} />
-        ))}
-      </div>
-
-      {filteredBlogs.length === 0 && (
-        <p style={{ padding: '40px 0' }}>
-          No stories found. Try another search.
-        </p>
+          {filteredBlogs.length > 0 ? (
+            <div className="blog-grid">
+              {filteredBlogs.map((blog) => (
+                <BlogCard key={blog._id} blog={blog} />
+              ))}
+            </div>
+          ) : (
+            <p style={{ padding: '40px 0' }}>
+              No stories found. Try another search.
+            </p>
+          )}
+        </>
       )}
 
       <div style={{ marginTop: 35 }}>

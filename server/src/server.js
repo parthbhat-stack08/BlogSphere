@@ -3,6 +3,10 @@ import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import morgan from 'morgan';
+import categoryRoutes from './routes/categoryRoutes.js';
+import blogRoutes from './routes/blogRoutes.js';
+import inquiryRoutes from './routes/inquiryRoutes.js';
+import tagRoutes from './routes/tagRoutes.js';
 
 import connectDB from './config/db.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
@@ -34,6 +38,12 @@ app.get('/health', (req, res) => {
     },
   });
 });
+
+// API Routes
+app.use('/api/v1/categories', categoryRoutes);
+app.use('/api/v1/blogs', blogRoutes);
+app.use('/api/v1/inquiries', inquiryRoutes);
+app.use('/api/v1/tags', tagRoutes);
 
 // 404 and Error Handling
 app.use(notFound);

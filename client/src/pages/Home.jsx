@@ -1,41 +1,39 @@
 
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BlogCard from '../components/blog/BlogCard';
-
-const blogs = [
-  {
-    id: 1,
-    category: 'Technology',
-    title: 'The Future of Web Development Is More Exciting Than Ever',
-    excerpt: 'Explore the technologies and ideas shaping the next generation of the web.',
-    author: 'Alex Morgan',
-    date: 'Dec 02, 2026',
-    readTime: '6 min read',
-    image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=900',
-  },
-  {
-    id: 2,
-    category: 'Design',
-    title: 'Designing Digital Experiences That People Remember',
-    excerpt: 'A closer look at simplicity, creativity and meaningful user experiences.',
-    author: 'Sarah Williams',
-    date: 'Dec 01, 2026',
-    readTime: '5 min read',
-    image: 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=900',
-  },
-  {
-    id: 3,
-    category: 'Lifestyle',
-    title: 'Why Building Consistent Habits Changes Everything',
-    excerpt: 'Small daily improvements can create extraordinary long-term results.',
-    author: 'James Wilson',
-    date: 'Nov 29, 2026',
-    readTime: '4 min read',
-    image: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=900',
-  },
-];
+import api from '../services/api';
+import LoadingSpinner from '../components/common/LoadingSpinner';
+import ErrorMessage from '../components/common/ErrorMessage';
 
 function Home() {
+  const [blogs, setBlogs] = useState([]);
+  const [featuredBlogs, setFeaturedBlogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const fetchBlogs = async () => {
+      try {
+        const [recentResponse, featuredResponse] = await Promise.all([
+          api.get('/blogs/recent'),
+          api.get('/blogs/featured'),
+        ]);
+        setBlogs(recentResponse.data.data || []);
+        setFeaturedBlogs(featuredResponse.data.data || []);
+      } catch (err) {
+        setError(
+          err.response?.data?.message ||
+          'Unable to load latest stories.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBlogs();
+  }, []);
+
   return (
     <>
       <section className="hero container">
@@ -62,16 +60,45 @@ function Home() {
         <div className="section-heading">
           <div>
             <span className="hero-label">OUR COMMUNITY</span>
-            <h2 className="section-title">Latest stories</h2>
+            <h2 className="section-title">Featured stories</h2>
           </div>
           <Link to="/blogs" className="view-all">Explore all →</Link>
         </div>
 
-        <div className="blog-grid">
-          {blogs.map((blog) => (
-            <BlogCard key={blog.id} blog={blog} />
-          ))}
+        {loading ? (
+          <LoadingSpinner message="Loading latest stories..." />
+        ) : error ? (
+          <ErrorMessage message={error} />
+        ) : featuredBlogs.length > 0 ? (
+          <div className="blog-grid">
+            {featuredBlogs.slice(0, 3).map((blog) => (
+              <BlogCard key={blog._id} blog={blog} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted">No featured stories yet.</p>
+        )}
+      </section>
+
+      <section className="featured-section container">
+        <div className="section-heading">
+          <div>
+            <span className="hero-label">FRESHLY PUBLISHED</span>
+            <h2 className="section-title">Latest stories</h2>
+          </div>
+          <Link to="/blogs" className="view-all">Explore all →</Link>
         </div>
+        {loading ? (
+          <LoadingSpinner message="Loading latest stories..." />
+        ) : error ? (
+          <ErrorMessage message={error} />
+        ) : blogs.length > 0 ? (
+          <div className="blog-grid">
+            {blogs.slice(0, 3).map((blog) => <BlogCard key={blog._id} blog={blog} />)}
+          </div>
+        ) : (
+          <p className="text-muted">No stories published yet.</p>
+        )}
       </section>
 
       <section className="newsletter">

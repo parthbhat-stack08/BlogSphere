@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Send } from 'lucide-react';
+import api from '../services/api';
 
 function Contact() {
   const [formData, setFormData] = useState({
@@ -11,7 +12,9 @@ function Contact() {
     message: '',
   });
 
-  const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState('');
+  const [error, setError] = useState('');
 
   const handleChange = (e) => {
     setFormData({
@@ -20,16 +23,31 @@ function Contact() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    setLoading(true);
+    setSuccess('');
+    setError('');
 
-    setFormData({
-      name: '',
-      email: '',
-      subject: '',
-      message: '',
-    });
+    try {
+      const response = await api.post('/inquiries', formData);
+
+      setSuccess(response.data.message || 'Your message has been sent successfully!');
+
+      setFormData({
+        name: '',
+        email: '',
+        subject: '',
+        message: '',
+      });
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        'Unable to send your message. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -90,15 +108,19 @@ function Contact() {
           <button
             type="submit"
             className="btn btn-primary"
-            style={{ justifySelf: 'start' }}
+            disabled={loading}
+            style={{ justifySelf: 'start', opacity: loading ? 0.7 : 1 }}
           >
-            <Send size={17} /> Send message
+            <Send size={17} />
+            {loading ? 'Sending...' : 'Send message'}
           </button>
 
-          {submitted && (
-            <p style={{ color: 'green' }}>
-              Demo submission successful! Backend connection is pending.
-            </p>
+          {success && (
+            <p style={{ color: 'green' }}>{success}</p>
+          )}
+
+          {error && (
+            <p style={{ color: 'red' }}>{error}</p>
           )}
         </form>
 
