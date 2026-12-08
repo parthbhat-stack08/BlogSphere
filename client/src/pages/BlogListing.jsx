@@ -1,5 +1,4 @@
-
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import BlogCard from '../components/blog/BlogCard';
@@ -7,55 +6,78 @@ import LoadingSpinner from '../components/common/LoadingSpinner';
 import ErrorMessage from '../components/common/ErrorMessage';
 import api from '../services/api';
 
+const initialMeta = { total: 0, page: 1, limit: 10, totalPages: 0 };
+
 function BlogListing() {
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('All');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [tag, setTag] = useState('');
+  const [sort, setSort] = useState('newest');
+  const [page, setPage] = useState(1);
   const [blogs, setBlogs] = useState([]);
+  const [meta, setMeta] = useState(initialMeta);
   const [categories, setCategories] = useState([]);
+  const [tags, setTags] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [filterError, setFilterError] = useState('');
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        setError('');
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
-        const [blogsResponse, categoriesResponse] = await Promise.all([
-          api.get('/blogs'),
-          api.get('/categories'),
-        ]);
-
-        setBlogs(blogsResponse.data.data || []);
+  useEffect(() => {
+    let active = true;
+    Promise.all([api.get('/categories'), api.get('/tags')])
+      .then(([categoriesResponse, tagsResponse]) => {
+        if (!active) return;
         setCategories(categoriesResponse.data.data || []);
-      } catch (err) {
-        setError(
-          err.response?.data?.message ||
-          'Unable to load stories. Please try again.'
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
+        setTags(tagsResponse.data.data || []);
+      })
+      .catch((err) => {
+        if (active) setFilterError(err.response?.data?.message || 'Unable to load filters.');
+      });
+    return () => { active = false; };
   }, []);
 
-  const filteredBlogs = useMemo(() => {
-    return blogs.filter((blog) => {
-      const searchText = search.toLowerCase();
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setLoading(true);
+    setError('');
 
-      const matchesSearch =
-        blog.title?.toLowerCase().includes(searchText) ||
-        blog.excerpt?.toLowerCase().includes(searchText) ||
-        blog.tags?.some((tag) => tag.toLowerCase().includes(searchText));
+    api.get('/blogs', {
+      params: { search: debouncedSearch || undefined, category: category || undefined, tag: tag || undefined, sort, page, limit: 10 },
+      signal: controller.signal,
+    })
+      .then(({ data }) => {
+        if (!active) return;
+        const resultMeta = data.meta || initialMeta;
+        setBlogs(data.data || []);
+        setMeta(resultMeta);
+        if (page > Math.max(1, resultMeta.totalPages)) {
+          setPage(Math.max(1, resultMeta.totalPages));
+        }
+      })
+      .catch((err) => {
+        if (!active || err.code === 'ERR_CANCELED') return;
+        setError(err.response?.data?.message || 'Unable to load stories. Please try again.');
+        setBlogs([]);
+      })
+      .finally(() => { if (active) setLoading(false); });
 
-      const matchesCategory =
-        category === 'All' || blog.category?.slug === category;
+    return () => { active = false; controller.abort(); };
+  }, [debouncedSearch, category, tag, sort, page]);
 
-      return matchesSearch && matchesCategory;
-    });
-  }, [blogs, search, category]);
+  const updateFilter = (setter, value) => {
+    setter(value);
+    setPage(1);
+  };
+
+  const canGoPrevious = page > 1;
+  const canGoNext = page < meta.totalPages;
 
   return (
     <section className="container section">
@@ -65,76 +87,69 @@ function BlogListing() {
         Explore ideas, knowledge and stories from our writers.
       </p>
 
-      <div style={{ marginTop: 30, maxWidth: 500, position: 'relative' }}>
-        <Search
-          size={19}
-          style={{ position: 'absolute', left: 15, top: 14 }}
-        />
+      <div style={{ marginTop: 30, position: 'relative' }}>
+        <Search size={19} style={{ position: 'absolute', left: 15, top: 14 }} />
         <input
           type="search"
+          aria-label="Search stories"
           placeholder="Search articles..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{
-            width: '100%',
-            padding: '13px 15px 13px 45px',
-            border: '1px solid var(--color-border)',
-            borderRadius: 8,
-            background: 'white',
-          }}
+          onChange={(event) => updateFilter(setSearch, event.target.value)}
+          style={inputStyle}
         />
       </div>
 
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '25px 0' }}>
-        <button
-          onClick={() => setCategory('All')}
-          className="btn"
-          style={{
-            background: category === 'All' ? 'var(--color-primary)' : 'white',
-            color: category === 'All' ? 'white' : 'var(--color-dark)',
-            border: '1px solid var(--color-border)',
-          }}
-        >
-          All
-        </button>
-
-        {categories.map((item) => (
-          <button
-            key={item._id}
-            onClick={() => setCategory(item.slug)}
-            className="btn"
-            style={{
-              background: category === item.slug ? 'var(--color-primary)' : 'white',
-              color: category === item.slug ? 'white' : 'var(--color-dark)',
-              border: '1px solid var(--color-border)',
-            }}
-          >
-            {item.name}
-          </button>
-        ))}
+      <div style={filtersStyle}>
+        <label style={labelStyle}>
+          Category
+          <select value={category} onChange={(event) => updateFilter(setCategory, event.target.value)} style={selectStyle}>
+            <option value="">All categories</option>
+            {categories.map((item) => <option key={item._id} value={item.slug}>{item.name}</option>)}
+          </select>
+        </label>
+        <label style={labelStyle}>
+          Tag
+          <select value={tag} onChange={(event) => updateFilter(setTag, event.target.value)} style={selectStyle}>
+            <option value="">All tags</option>
+            {tags.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>
+        <label style={labelStyle}>
+          Sort by
+          <select value={sort} onChange={(event) => updateFilter(setSort, event.target.value)} style={selectStyle}>
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="mostViewed">Most Viewed</option>
+            <option value="mostLiked">Most Liked</option>
+          </select>
+        </label>
       </div>
 
-      {loading ? (
-        <LoadingSpinner message="Loading stories..." />
-      ) : error ? (
-        <ErrorMessage message={error} />
-      ) : (
+      {filterError && <div style={{ marginBottom: 16 }}><ErrorMessage message={filterError} /></div>}
+      {loading ? <LoadingSpinner message="Loading stories..." /> : error ? <ErrorMessage message={error} /> : (
         <>
           <p className="text-muted" style={{ marginBottom: 20 }}>
-            {filteredBlogs.length} stories found
+            {meta.total} {meta.total === 1 ? 'story' : 'stories'} found
           </p>
-
-          {filteredBlogs.length > 0 ? (
+          {blogs.length > 0 ? (
             <div className="blog-grid">
-              {filteredBlogs.map((blog) => (
-                <BlogCard key={blog._id} blog={blog} />
-              ))}
+              {blogs.map((blog) => <BlogCard key={blog._id} blog={blog} />)}
             </div>
           ) : (
-            <p style={{ padding: '40px 0' }}>
-              No stories found. Try another search.
-            </p>
+            <p style={emptyStyle}>No stories found. Try changing your search or filters.</p>
           )}
+
+          <nav aria-label="Blog listing pages" style={paginationStyle}>
+            <button type="button" className="btn" disabled={!canGoPrevious || loading} onClick={() => setPage((current) => Math.max(1, current - 1))} style={pageButtonStyle}>
+              Previous
+            </button>
+            <span className="text-muted" aria-live="polite">
+              Page {page} of {meta.totalPages}
+            </span>
+            <button type="button" className="btn" disabled={!canGoNext || loading} onClick={() => setPage((current) => current + 1)} style={pageButtonStyle}>
+              Next
+            </button>
+          </nav>
         </>
       )}
 
@@ -144,5 +159,13 @@ function BlogListing() {
     </section>
   );
 }
+
+const inputStyle = { width: '100%', boxSizing: 'border-box', padding: '13px 15px 13px 45px', border: '1px solid var(--color-border)', borderRadius: 8, background: 'white' };
+const filtersStyle = { display: 'flex', alignItems: 'end', gap: 14, flexWrap: 'wrap', margin: '22px 0 28px' };
+const labelStyle = { display: 'grid', gap: 7, minWidth: 170, color: 'var(--color-muted)', fontSize: 14 };
+const selectStyle = { padding: '11px 12px', border: '1px solid var(--color-border)', borderRadius: 8, background: 'white', color: 'var(--color-dark)', font: 'inherit' };
+const emptyStyle = { padding: '40px 0', color: 'var(--color-muted)' };
+const paginationStyle = { display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 18, marginTop: 32 };
+const pageButtonStyle = { border: '1px solid var(--color-border)', background: 'white', color: 'var(--color-dark)' };
 
 export default BlogListing;

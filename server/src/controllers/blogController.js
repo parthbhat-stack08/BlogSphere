@@ -79,8 +79,75 @@ const sendBlogError = (error, next, res) => {
 
 const getBlogs = async (req, res, next) => {
   try {
-    const blogs = await populateCategory(Blog.find(publishedBlogs)).sort({ publishedAt: -1 }).lean();
-    res.status(200).json({ success: true, message: 'Blogs fetched successfully', data: blogs });
+    const parsePositiveInteger = (value, fallback, name) => {
+      if (value === undefined) return { value: fallback };
+      const parsed = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN;
+      if (!Number.isSafeInteger(parsed) || parsed < 1) {
+        return { error: `${name} must be a positive integer` };
+      }
+      return { value: parsed };
+    };
+    const parsedPage = parsePositiveInteger(req.query.page, 1, 'page');
+    const parsedLimit = parsePositiveInteger(req.query.limit, 10, 'limit');
+    if (parsedPage.error || parsedLimit.error) {
+      return res.status(400).json({ success: false, message: parsedPage.error || parsedLimit.error });
+    }
+
+    const sort = req.query.sort === undefined ? 'newest' : req.query.sort;
+    const sortOptions = {
+      newest: { publishedAt: -1, _id: -1 },
+      oldest: { publishedAt: 1, _id: 1 },
+      mostViewed: { viewsCount: -1, publishedAt: -1, _id: -1 },
+      mostLiked: { likesCount: -1, publishedAt: -1, _id: -1 },
+    };
+    if (typeof sort !== 'string' || !sortOptions[sort]) {
+      return res.status(400).json({ success: false, message: 'sort must be newest, oldest, mostViewed, or mostLiked' });
+    }
+
+    const page = parsedPage.value;
+    const limit = Math.min(parsedLimit.value, 50);
+    const skip = (page - 1) * limit;
+    if (!Number.isSafeInteger(skip)) {
+      return res.status(400).json({ success: false, message: 'page is too large' });
+    }
+    const filter = { ...publishedBlogs };
+    if (typeof req.query.search === 'string' && req.query.search.trim()) {
+      const escapedSearch = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const searchPattern = new RegExp(escapedSearch, 'i');
+      filter.$or = [
+        { title: searchPattern },
+        { excerpt: searchPattern },
+        { tags: searchPattern },
+      ];
+    }
+    if (typeof req.query.category === 'string' && req.query.category.trim()) {
+      const category = await Category.findOne({ slug: req.query.category.trim() }).select('_id');
+      if (!category) {
+        return res.status(200).json({
+          success: true,
+          message: 'Blogs fetched successfully',
+          data: [],
+          meta: { total: 0, page, limit, totalPages: 0 },
+        });
+      }
+      filter.category = category._id;
+    }
+    if (typeof req.query.tag === 'string' && req.query.tag.trim()) {
+      filter.tags = req.query.tag.trim();
+    }
+
+    const total = await Blog.countDocuments(filter);
+    const blogs = await populateCategory(Blog.find(filter))
+      .sort(sortOptions[sort])
+      .skip(skip)
+      .limit(limit)
+      .lean();
+    return res.status(200).json({
+      success: true,
+      message: 'Blogs fetched successfully',
+      data: blogs,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    });
   } catch (error) { next(error); }
 };
 
@@ -146,7 +213,7 @@ const getRelatedBlogs = async (req, res, next) => {
 
 const getTags = async (req, res, next) => {
   try {
-    const tags = await Blog.distinct('tags');
+    const tags = await Blog.distinct('tags', publishedBlogs);
     res.status(200).json({ success: true, message: 'Tags fetched successfully', data: tags.sort((a, b) => a.localeCompare(b)) });
   } catch (error) { next(error); }
 };
