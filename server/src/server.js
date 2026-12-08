@@ -9,6 +9,8 @@ import inquiryRoutes from './routes/inquiryRoutes.js';
 import tagRoutes from './routes/tagRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
+import commentRoutes from './routes/commentRoutes.js';
+import bookmarkRoutes from './routes/bookmarkRoutes.js';
 
 import connectDB from './config/db.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
@@ -48,6 +50,8 @@ app.use('/api/v1/inquiries', inquiryRoutes);
 app.use('/api/v1/tags', tagRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
+app.use('/api/v1/comments', commentRoutes);
+app.use('/api/v1/bookmarks', bookmarkRoutes);
 
 // 404 and Error Handling
 app.use(notFound);

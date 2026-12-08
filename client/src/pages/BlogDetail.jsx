@@ -5,6 +5,9 @@ import { Clock3, CalendarDays, ArrowLeft, User } from 'lucide-react';
 import api from '../services/api';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import ErrorMessage from '../components/common/ErrorMessage';
+import LikeButton from '../components/blog/LikeButton';
+import BookmarkButton from '../components/blog/BookmarkButton';
+import CommentSection from '../components/blog/CommentSection';
 
 function BlogDetail() {
   const { slug } = useParams();
@@ -159,6 +162,12 @@ function BlogDetail() {
           {blog.content}
         </p>
       </div>
+
+      <div style={{ maxWidth: 720, margin: '28px auto 0', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+        <LikeButton blogId={blog._id} initialCount={blog.likesCount || 0} />
+        <BookmarkButton blogId={blog._id} />
+      </div>
+      <CommentSection blogId={blog._id} />
     </article>
   );
 }

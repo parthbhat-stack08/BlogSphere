@@ -1,0 +1,43 @@
+import mongoose from 'mongoose';
+import Blog from '../models/Blog.js';
+import Bookmark from '../models/Bookmark.js';
+
+const validId = (id) => mongoose.isValidObjectId(id);
+
+const getBookmarks = async (req, res, next) => {
+  try {
+    const bookmarks = await Bookmark.find({ user: req.user._id })
+      .populate({ path: 'blog', match: { status: 'published' }, populate: [{ path: 'category', select: 'name slug' }, { path: 'author', select: 'name avatar' }] })
+      .sort({ createdAt: -1 }).lean();
+    return res.status(200).json({ success: true, message: 'Bookmarks fetched successfully', data: bookmarks.filter((item) => item.blog) });
+  } catch (error) { return next(error); }
+};
+
+const addBookmark = async (req, res, next) => {
+  try {
+    if (!validId(req.params.blogId)) return res.status(400).json({ success: false, message: 'Invalid blog ID' });
+    const blog = await Blog.findOne({ _id: req.params.blogId, status: 'published' }).select('_id');
+    if (!blog) return res.status(404).json({ success: false, message: 'Blog not found' });
+    if (await Bookmark.exists({ blog: blog._id, user: req.user._id })) {
+      return res.status(400).json({ success: false, message: 'Blog is already bookmarked' });
+    }
+    try {
+      const bookmark = await Bookmark.create({ blog: blog._id, user: req.user._id });
+      return res.status(201).json({ success: true, message: 'Blog bookmarked successfully', data: bookmark });
+    } catch (error) {
+      if (error.code === 11000) return res.status(400).json({ success: false, message: 'Blog is already bookmarked' });
+      throw error;
+    }
+  } catch (error) { return next(error); }
+};
+
+const removeBookmark = async (req, res, next) => {
+  try {
+    if (!validId(req.params.blogId)) return res.status(400).json({ success: false, message: 'Invalid blog ID' });
+    const bookmark = await Bookmark.findOneAndDelete({ blog: req.params.blogId, user: req.user._id });
+    if (!bookmark) return res.status(404).json({ success: false, message: 'Bookmark not found' });
+    return res.status(200).json({ success: true, message: 'Bookmark removed successfully', data: { _id: bookmark._id } });
+  } catch (error) { return next(error); }
+};
+
+export { getBookmarks, addBookmark, removeBookmark };

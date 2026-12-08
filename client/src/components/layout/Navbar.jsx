@@ -34,6 +34,7 @@ function Navbar() {
           {!loading && (user ? (
             <>
               <Link to="/dashboard" className="login-link">Dashboard</Link>
+              <Link to="/bookmarks" className="login-link">Bookmarks</Link>
               <Link to="/profile" className="login-link" aria-label={`Profile for ${user.name}`}>
                 {user.name}
               </Link>
