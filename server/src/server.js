@@ -7,6 +7,8 @@ import categoryRoutes from './routes/categoryRoutes.js';
 import blogRoutes from './routes/blogRoutes.js';
 import inquiryRoutes from './routes/inquiryRoutes.js';
 import tagRoutes from './routes/tagRoutes.js';
+import authRoutes from './routes/authRoutes.js';
+import userRoutes from './routes/userRoutes.js';
 
 import connectDB from './config/db.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
@@ -44,6 +46,8 @@ app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/blogs', blogRoutes);
 app.use('/api/v1/inquiries', inquiryRoutes);
 app.use('/api/v1/tags', tagRoutes);
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/users', userRoutes);
 
 // 404 and Error Handling
 app.use(notFound);

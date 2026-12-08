@@ -8,7 +8,7 @@ const blogSchema = new mongoose.Schema(
     content: { type: String, required: true },
     coverImage: { type: String, default: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=900' },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
-    // User is introduced in Milestone 5; keep seed records valid until then.
+    // Preserve Milestone 4 seed rows until ownership is assigned in Milestone 6.
     author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     tags: { type: [String], default: [] },
     status: { type: String, enum: ['draft', 'published'], default: 'draft' },
