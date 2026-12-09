@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Blog from '../models/Blog.js';
 import Category from '../models/Category.js';
+import deleteBlogWithRelations from '../utils/deleteBlogWithRelations.js';
 
 const publishedBlogs = { status: 'published' };
 const populateCategory = (query) => query
@@ -324,31 +325,15 @@ const changeBlogStatus = (status) => async (req, res, next) => {
   } catch (error) { sendBlogError(error, next, res); }
 };
 
-const cleanupBlogRelations = async (blogId) => {
-  const db = mongoose.connection.db;
-  const relatedCollections = [
-    ['Comment', 'comments'],
-    ['Like', 'likes'],
-    ['Bookmark', 'bookmarks'],
-  ];
-  for (const [modelName, collectionName] of relatedCollections) {
-    const model = mongoose.models[modelName];
-    if (model) {
-      await model.deleteMany({ blog: blogId });
-      continue;
-    }
-    const exists = await db.listCollections({ name: collectionName }, { nameOnly: true }).hasNext();
-    if (exists) await db.collection(collectionName).deleteMany({ blog: blogId });
-  }
-};
-
 const deleteBlog = async (req, res, next) => {
   try {
     const blog = await findManageableBlog(req.params.id, req.user, res);
     if (!blog) return;
-    await cleanupBlogRelations(blog._id);
-    await blog.deleteOne();
-    res.status(200).json({ success: true, message: 'Blog and related data deleted successfully', data: { _id: blog._id } });
+    const result = await deleteBlogWithRelations(blog._id);
+    if (result.status !== 200) {
+      return res.status(result.status).json({ success: false, message: result.message });
+    }
+    return res.status(200).json({ success: true, message: 'Blog and related data deleted successfully', data: { _id: result.blogId } });
   } catch (error) { next(error); }
 };
 

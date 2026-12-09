@@ -23,14 +23,20 @@ const createComment = async (req, res, next) => {
     if (!content || content.length > 1000) return res.status(400).json({ success: false, message: 'Comment must be between 1 and 1000 characters' });
     const blog = await acquirePublishedBlogRelationWrite(req.params.id);
     if (!blog) return res.status(404).json({ success: false, message: 'Blog not found' });
+    let operationError;
+    let response;
     try {
       const comment = await Comment.create({ blog: blog._id, author: req.user._id, content });
       await Blog.updateOne({ _id: blog._id }, { $inc: { commentsCount: 1 } });
       const populated = await commentView(Comment.findById(comment._id)).lean();
-      return res.status(201).json({ success: true, message: 'Comment created successfully', data: populated });
+      response = { status: 201, body: { success: true, message: 'Comment created successfully', data: populated } };
+    } catch (error) {
+      operationError = error;
+      throw error;
     } finally {
-      await releaseBlogRelationWrite(blog._id);
+      await releaseBlogRelationWrite(blog._id, operationError);
     }
+    return res.status(response.status).json(response.body);
   } catch (error) { return next(error); }
 };
 

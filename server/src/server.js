@@ -3,6 +3,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import morgan from 'morgan';
+import mongoose from 'mongoose';
 import categoryRoutes from './routes/categoryRoutes.js';
 import blogRoutes from './routes/blogRoutes.js';
 import inquiryRoutes from './routes/inquiryRoutes.js';
@@ -18,6 +19,28 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 dotenv.config();
 
+const configuredClientUrl = process.env.CLIENT_URL?.trim();
+if (!configuredClientUrl && process.env.NODE_ENV === 'production') {
+  throw new Error('CLIENT_URL must be set to the frontend origin in production');
+}
+
+const corsOriginValue = configuredClientUrl || 'http://localhost:5173';
+let corsOrigin;
+try {
+  const parsedOrigin = new URL(corsOriginValue);
+  if (!['http:', 'https:'].includes(parsedOrigin.protocol)
+    || parsedOrigin.username
+    || parsedOrigin.password
+    || parsedOrigin.pathname !== '/'
+    || parsedOrigin.search
+    || parsedOrigin.hash) {
+    throw new Error('CLIENT_URL must contain only an http(s) origin');
+  }
+  corsOrigin = parsedOrigin.origin;
+} catch (error) {
+  throw new Error(`Invalid CLIENT_URL: ${error.message}`);
+}
+
 const app = express();
 
 // Connect MongoDB
@@ -25,7 +48,7 @@ connectDB();
 
 // Middleware
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin: corsOrigin,
 }));
 
 app.use(express.json());
@@ -34,12 +57,19 @@ app.use(morgan('dev'));
 
 // Health Check
 app.get('/health', (req, res) => {
+  const readyState = mongoose.connection.readyState;
+  const databaseStates = ['disconnected', 'connected', 'connecting', 'disconnecting'];
   res.status(200).json({
     success: true,
     message: 'BlogSphere API is running successfully',
     data: {
       status: 'OK',
+      uptime: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
+      database: {
+        state: databaseStates[readyState] || 'unknown',
+        readyState,
+      },
     },
   });
 });

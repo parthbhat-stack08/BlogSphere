@@ -1,0 +1,1744 @@
+{
+  "info": {
+    "name": "BlogSphere API ? Milestone 10 Verification (50 Routes)",
+    "description": "Exactly the 50 README routes. Use disposable accounts/data. Import and select a Postman environment. Route 3 supports success mode or an isolated 11-iteration rate-limit run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1"
+    },
+    {
+      "key": "serverUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "loginMode",
+      "value": "success"
+    },
+    {
+      "key": "rateLimitAttempt",
+      "value": "0"
+    },
+    {
+      "key": "search",
+      "value": "technology"
+    },
+    {
+      "key": "sort",
+      "value": "newest"
+    },
+    {
+      "key": "page",
+      "value": "1"
+    },
+    {
+      "key": "limit",
+      "value": "10"
+    },
+    {
+      "key": "userAEmail",
+      "value": ""
+    },
+    {
+      "key": "userAPassword",
+      "value": ""
+    },
+    {
+      "key": "userAToken",
+      "value": ""
+    },
+    {
+      "key": "userAId",
+      "value": ""
+    },
+    {
+      "key": "newUserAPassword",
+      "value": ""
+    },
+    {
+      "key": "userBEmail",
+      "value": ""
+    },
+    {
+      "key": "userBPassword",
+      "value": ""
+    },
+    {
+      "key": "userBToken",
+      "value": ""
+    },
+    {
+      "key": "userBId",
+      "value": ""
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "rateLimitWrongPassword",
+      "value": ""
+    },
+    {
+      "key": "publishedBlogId",
+      "value": ""
+    },
+    {
+      "key": "blogSlug",
+      "value": ""
+    },
+    {
+      "key": "blogId",
+      "value": ""
+    },
+    {
+      "key": "ownerDeleteBlogId",
+      "value": ""
+    },
+    {
+      "key": "adminDeleteBlogId",
+      "value": ""
+    },
+    {
+      "key": "authorId",
+      "value": ""
+    },
+    {
+      "key": "commentId",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "categorySlug",
+      "value": ""
+    },
+    {
+      "key": "categoryInUseId",
+      "value": ""
+    },
+    {
+      "key": "inquiryId",
+      "value": ""
+    },
+    {
+      "key": "tag",
+      "value": ""
+    },
+    {
+      "key": "loginTarget",
+      "value": "userA"
+    },
+    {
+      "key": "publishedBlogSlug",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "01 ? Health status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{serverUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "pm.test(\"Health includes uptime and MongoDB state\",function(){const d=pm.response.json().data;pm.expect(d).to.have.property(\"uptime\");pm.expect(d.database).to.have.property(\"state\");pm.expect(d.database).to.have.property(\"readyState\");});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "02 ? Register User A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman User A\",\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"{{userAPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",function(){pm.response.to.have.status(201);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "if(b&&b.data){pm.environment.set(\"userAToken\",b.data.token);pm.environment.set(\"userAId\",b.data.user._id);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 ? Login User A / isolated rate-limit sequence",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{loginEmail}}\",\n  \"password\": \"{{loginPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Normal mode logs in the account selected by loginTarget (userA, userB, or admin) and saves the matching token. For rate testing, set loginMode=rate-limit and rateLimitAttempt=0, wait until no auth requests occurred for 15 minutes, then run this request for 11 iterations from the same client key: attempts 1?10 expect 401 and attempt 11 expects 429."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const mode=pm.variables.get(\"loginMode\")||\"success\";",
+                  "const target=pm.variables.get(\"loginTarget\")||\"userA\";",
+                  "if(mode===\"rate-limit\"){const n=Number(pm.variables.get(\"rateLimitAttempt\")||0)+1;pm.environment.set(\"rateLimitAttempt\",String(n));pm.variables.set(\"loginEmail\",pm.environment.get(\"userAEmail\")||\"\");pm.variables.set(\"loginPassword\",pm.environment.get(\"rateLimitWrongPassword\")||\"wrong-test-password\");}",
+                  "else{pm.variables.set(\"loginEmail\",pm.environment.get(target+\"Email\")||\"\");pm.variables.set(\"loginPassword\",pm.environment.get(target+\"Password\")||\"\");}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const mode=pm.variables.get(\"loginMode\")||\"success\";const attempt=Number(pm.variables.get(\"rateLimitAttempt\")||0);const expected=mode===\"rate-limit\"?(attempt===11?429:401):200;",
+                  "pm.test(\"Login/rate-limit expected status\",function(){pm.response.to.have.status(expected);});",
+                  "let b;try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Login response has standard JSON shape\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "if(mode===\"success\"&&b&&b.data){const target=pm.variables.get(\"loginTarget\")||\"userA\";pm.environment.set(target+\"Token\",b.data.token);pm.environment.set(target+\"Id\",b.data.user._id);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 ? Current user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/auth/me\"),method:\"GET\"},(e,r)=>pm.test(\"Unauthenticated auth/me returns 401\",()=>pm.expect(r.code).to.eql(401)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 ? Change password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/change-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{userAPassword}}\",\n  \"newPassword\": \"{{newUserAPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "06 ? Get own profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/profile"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 ? Update own profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/users/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman User A\",\n  \"bio\": \"Disposable test account\",\n  \"socialLinks\": {\n    \"github\": \"\",\n    \"twitter\": \"\",\n    \"linkedin\": \"\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 ? List authors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/authors"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "if(b&&Array.isArray(b.data)&&b.data.length)pm.environment.set(\"authorId\",b.data[0]._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 ? Get author",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{authorId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 ? List author's published blogs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{authorId}}/blogs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "35 ? List categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "37 ? Create disposable category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman M10 Category\",\n  \"slug\": \"postman-m10-category\",\n  \"description\": \"Disposable collection category\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",function(){pm.response.to.have.status(201);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "if(b&&b.data){pm.environment.set(\"categoryId\",b.data._id);pm.environment.set(\"categorySlug\",b.data.slug);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "38 ? Update disposable category",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/categories/{{categoryId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated disposable category\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "36 ? Get category by slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories/{{categorySlug}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "39 ? Reject deletion of category in use",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/categories/{{categoryInUseId}}",
+            "description": "categoryInUseId must be a category currently referenced by at least one blog; expected 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\",function(){pm.response.to.have.status(400);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Error response is unsuccessful\",function(){pm.expect(b.success).to.eql(false);});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Blogs",
+      "item": [
+        {
+          "name": "11 ? List/search/filter/sort blogs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/blogs?search={{search}}&category={{categorySlug}}&tag={{tag}}&sort={{sort}}&page={{page}}&limit={{limit}}",
+            "description": "Uses search, category, tag, sort, page, and limit query parameters. Set empty/appropriate values in the active environment."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "pm.test(\"Paginated listing returns M8 metadata\",function(){const b=pm.response.json();pm.expect(b.meta).to.be.an(\"object\");[\"total\",\"page\",\"limit\",\"totalPages\"].forEach(k=>pm.expect(b.meta).to.have.property(k));});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 ? Featured blogs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/blogs/featured"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 ? Recent blogs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/blogs/recent"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 ? Get blog by slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/blogs/slug/{{publishedBlogSlug}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 ? Get published blog by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/blogs/{{publishedBlogId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/blogs/not-an-object-id\"),method:\"GET\"},(e,r)=>pm.test(\"Invalid ID returns 400\",()=>pm.expect(r.code).to.eql(400)));",
+                  "pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/blogs/64b000000000000000000000\"),method:\"GET\"},(e,r)=>pm.test(\"Missing blog returns 404\",()=>pm.expect(r.code).to.eql(404)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 ? Record a view",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/blogs/{{publishedBlogId}}/view"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 ? Create disposable draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/blogs",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Collection Test Draft\",\n  \"excerpt\": \"Disposable test blog for API verification.\",\n  \"content\": \"Test content for a development database.\",\n  \"category\": \"{{categoryId}}\",\n  \"tags\": [\n    \"postman\",\n    \"testing\"\n  ],\n  \"status\": \"draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",function(){pm.response.to.have.status(201);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "if(b&&b.data){pm.environment.set(\"blogId\",b.data._id);pm.environment.set(\"blogSlug\",b.data.slug);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 ? Owner update; reject User B update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/blogs/{{blogId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"excerpt\": \"Updated disposable test excerpt.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/blogs/{{blogId}}\"),method:\"PUT\",header:{\"Content-Type\":\"application/json\",Authorization:\"Bearer \"+pm.environment.get(\"userBToken\")},body:{mode:\"raw\",raw:JSON.stringify({excerpt:\"User B must be denied\"})}},(e,r)=>pm.test(\"Other user receives 403\",()=>pm.expect(r.code).to.eql(403)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 ? Owner delete (destructive)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/blogs/{{ownerDeleteBlogId}}",
+            "description": "Destructive. ownerDeleteBlogId must be a disposable blog owned by User A; do not point it at an existing user blog."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "const deletedId=pm.environment.get(\"ownerDeleteBlogId\");pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/blogs/\"+deletedId),method:\"GET\"},(e,r)=>pm.test(\"Deleted blog returns 404\",()=>pm.expect(r.code).to.eql(404)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 ? Publish own draft",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/blogs/{{blogId}}/publish"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 ? Unpublish own blog",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/blogs/{{blogId}}/unpublish"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 ? List own blogs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/blogs/my/all"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 ? List own drafts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/blogs/my/drafts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 ? Own blog statistics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/blogs/my/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Comments",
+      "item": [
+        {
+          "name": "25 ? List comments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/blogs/{{publishedBlogId}}/comments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 ? Create comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/blogs/{{publishedBlogId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Disposable Postman comment.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",function(){pm.response.to.have.status(201);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "if(b&&b.data)pm.environment.set(\"commentId\",b.data._id);",
+                  "pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/blogs/{{publishedBlogId}}/comments\"),method:\"POST\",header:{\"Content-Type\":\"application/json\"},body:{mode:\"raw\",raw:JSON.stringify({content:\"Guest must be denied\"})}},(e,r)=>pm.test(\"Guest comment returns 401\",()=>pm.expect(r.code).to.eql(401)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27 ? Update own comment",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/comments/{{commentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Updated disposable Postman comment.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 ? Delete own comment",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/comments/{{commentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Likes",
+      "item": [
+        {
+          "name": "29 ? Like blog; duplicate must fail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/blogs/{{publishedBlogId}}/like"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",function(){pm.response.to.have.status(201);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/blogs/{{publishedBlogId}}/like\"),method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"userAToken\")}},(e,r)=>pm.test(\"Duplicate like returns 400\",()=>pm.expect(r.code).to.eql(400)));",
+                  "pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/blogs/{{publishedBlogId}}/like\"),method:\"POST\"},(e,r)=>pm.test(\"Guest like returns 401\",()=>pm.expect(r.code).to.eql(401)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30 ? Remove like",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/blogs/{{publishedBlogId}}/like"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "31 ? Get like status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/blogs/{{publishedBlogId}}/like-status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bookmarks",
+      "item": [
+        {
+          "name": "32 ? List own bookmarks",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/bookmarks"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "33 ? Add bookmark; duplicate must fail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/bookmarks/{{publishedBlogId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",function(){pm.response.to.have.status(201);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/bookmarks/{{publishedBlogId}}\"),method:\"POST\",header:{Authorization:\"Bearer \"+pm.environment.get(\"userAToken\")}},(e,r)=>pm.test(\"Duplicate bookmark returns 400\",()=>pm.expect(r.code).to.eql(400)));",
+                  "pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/bookmarks/{{publishedBlogId}}\"),method:\"POST\"},(e,r)=>pm.test(\"Guest bookmark returns 401\",()=>pm.expect(r.code).to.eql(401)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "34 ? Remove bookmark",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/bookmarks/{{publishedBlogId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tags",
+      "item": [
+        {
+          "name": "40 ? List tags",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tags"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "41 ? Normal-user 403; admin stats positive check",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userBToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\",function(){pm.response.to.have.status(403);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Error response is unsuccessful\",function(){pm.expect(b.success).to.eql(false);});",
+                  "pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/admin/stats\"),method:\"GET\",header:{Authorization:\"Bearer \"+pm.environment.get(\"adminToken\")}},(e,r)=>pm.test(\"Admin token gets 200\",()=>pm.expect(r.code).to.eql(200)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "42 ? List users; check password exclusion",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "pm.test(\"Admin user list omits password\",()=>pm.expect(JSON.stringify(b.data)).not.to.match(/\\\"password\\\"/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "43 ? Set User B role to user",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users/{{userBId}}/role",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"user\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/admin/users/not-an-object-id/role\"),method:\"PATCH\",header:{\"Content-Type\":\"application/json\",Authorization:\"Bearer \"+pm.environment.get(\"adminToken\")},body:{mode:\"raw\",raw:JSON.stringify({role:\"user\"})}},(e,r)=>pm.test(\"Invalid user ID returns 400\",()=>pm.expect(r.code).to.eql(400)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "44 ? Activate User B",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users/{{userBId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isSuspended\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "45 ? List all blogs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/blogs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "46 ? Toggle featured state",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/blogs/{{publishedBlogId}}/feature"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "47 ? Force delete disposable blog (destructive)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/blogs/{{adminDeleteBlogId}}",
+            "description": "Destructive. adminDeleteBlogId must be a disposable blog. Successful operation requires replica-set or sharded-cluster transactions; standalone MongoDB safely responds 503."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "const deletedId=pm.environment.get(\"adminDeleteBlogId\");pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/blogs/\"+deletedId),method:\"GET\"},(e,r)=>pm.test(\"Deleted blog returns 404\",()=>pm.expect(r.code).to.eql(404)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "49 ? List inquiries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/inquiries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Inquiries",
+      "item": [
+        {
+          "name": "48 ? Submit disposable inquiry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/inquiries",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Test\",\n  \"email\": \"{{userAEmail}}\",\n  \"subject\": \"Milestone 10 API test\",\n  \"message\": \"Disposable development inquiry.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\",function(){pm.response.to.have.status(201);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "if(b&&b.data)pm.environment.set(\"inquiryId\",b.data._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50 ? Resolve inquiry; invalid status negative check",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/inquiries/{{inquiryId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"resolved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "let b; try{b=pm.response.json();}catch(e){b=null;}",
+                  "pm.test(\"Standard JSON response\",function(){pm.expect(b).to.be.an(\"object\");pm.expect(b).to.have.property(\"success\");pm.expect(b).to.have.property(\"message\");});",
+                  "pm.test(\"Success response includes data\",function(){pm.expect(b.success).to.eql(true);pm.expect(b).to.have.property(\"data\");});",
+                  "pm.sendRequest({url:pm.variables.replaceIn(\"{{baseUrl}}/admin/inquiries/{{inquiryId}}/status\"),method:\"PATCH\",header:{\"Content-Type\":\"application/json\",Authorization:\"Bearer \"+pm.environment.get(\"adminToken\")},body:{mode:\"raw\",raw:JSON.stringify({status:\"new\"})}},(e,r)=>pm.test(\"Unsupported status returns 400\",()=>pm.expect(r.code).to.eql(400)));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

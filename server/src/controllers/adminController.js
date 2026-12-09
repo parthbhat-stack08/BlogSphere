@@ -2,9 +2,8 @@ import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Blog from '../models/Blog.js';
 import Comment from '../models/Comment.js';
-import Like from '../models/Like.js';
-import Bookmark from '../models/Bookmark.js';
 import ContactMessage from '../models/ContactMessage.js';
+import deleteBlogWithRelations from '../utils/deleteBlogWithRelations.js';
 
 const validId = (id) => mongoose.isValidObjectId(id);
 const isCurrentAdmin = (req) => new mongoose.Types.ObjectId(req.params.id).equals(req.user._id);
@@ -105,76 +104,11 @@ const toggleBlogFeature = async (req, res, next) => {
 const forceDeleteBlog = async (req, res, next) => {
   try {
     if (!validId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid blog ID' });
-    const topology = await mongoose.connection.db.admin().command({ hello: 1 });
-    if (!topology.setName && topology.msg !== 'isdbgrid') {
-      return res.status(503).json({
-        success: false,
-        message: 'Force-delete requires MongoDB replica-set or sharded-cluster transactions; no records were changed',
-      });
+    const result = await deleteBlogWithRelations(req.params.id);
+    if (result.status !== 200) {
+      return res.status(result.status).json({ success: false, message: result.message });
     }
-
-    // Block new comments, likes and bookmarks before waiting for in-flight
-    // writes. This gate is a single-document atomic update and is retryable if
-    // the process stops before the transaction completes.
-    const blog = await Blog.findByIdAndUpdate(
-      req.params.id,
-      { $set: { isDeleting: true } },
-      { new: true }
-    ).select('_id +activeRelationWrites');
-    if (!blog) return res.status(404).json({ success: false, message: 'Blog not found' });
-
-    const waitUntil = Date.now() + 15000;
-    let activeWrites = blog.activeRelationWrites || 0;
-    while (activeWrites > 0 && Date.now() < waitUntil) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      const current = await Blog.findById(blog._id).select('+activeRelationWrites');
-      if (!current) return res.status(404).json({ success: false, message: 'Blog not found' });
-      activeWrites = current.activeRelationWrites || 0;
-    }
-    if (activeWrites > 0) {
-      return res.status(503).json({
-        success: false,
-        message: 'Blog deletion is waiting for in-flight interactions; retry this request. No related records were deleted.',
-      });
-    }
-
-    const session = await mongoose.startSession();
-    let deletedBlogId;
-    try {
-      await session.withTransaction(async () => {
-        const blog = await Blog.findById(req.params.id).session(session);
-        if (!blog) return;
-        await Comment.deleteMany({ blog: blog._id }, { session });
-        await Like.deleteMany({ blog: blog._id }, { session });
-        await Bookmark.deleteMany({ blog: blog._id }, { session });
-        const deletion = await Blog.deleteOne({ _id: blog._id }, { session });
-        if (deletion.deletedCount !== 1) {
-          const error = new Error('Blog could not be deleted');
-          error.statusCode = 409;
-          throw error;
-        }
-        deletedBlogId = blog._id;
-      });
-    } catch (error) {
-      const transactionUnsupported = error?.code === 20
-        || error?.codeName === 'IllegalOperation'
-        || /transaction numbers are only allowed|does not support transactions|replica set/i.test(error?.message || '');
-      if (transactionUnsupported) {
-        // The transaction did not run; release the temporary write gate so
-        // the blog remains usable after a topology/configuration issue.
-        await Blog.updateOne({ _id: req.params.id }, { $set: { isDeleting: false } });
-        return res.status(503).json({
-          success: false,
-          message: 'Force-delete requires MongoDB replica-set or sharded-cluster transactions; no records were changed',
-        });
-      }
-      if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
-      throw error;
-    } finally {
-      await session.endSession();
-    }
-    if (!deletedBlogId) return res.status(404).json({ success: false, message: 'Blog not found' });
-    return res.status(200).json({ success: true, message: 'Blog and related data deleted successfully', data: { _id: deletedBlogId } });
+    return res.status(200).json({ success: true, message: 'Blog and related data deleted successfully', data: { _id: result.blogId } });
   } catch (error) { return next(error); }
 };
 

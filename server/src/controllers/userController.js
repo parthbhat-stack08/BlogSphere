@@ -26,6 +26,9 @@ const getProfile = (req, res) => res.status(200).json({
 
 const updateProfile = async (req, res, next) => {
   try {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({ success: false, message: 'A profile update object is required' });
+    }
     const { name, bio, avatar, socialLinks } = req.body;
     if (name !== undefined && (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 50)) {
       return res.status(400).json({ success: false, message: 'Name must be between 2 and 50 characters' });

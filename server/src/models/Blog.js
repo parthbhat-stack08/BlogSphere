@@ -18,6 +18,7 @@ const blogSchema = new mongoose.Schema(
     isFeatured: { type: Boolean, default: false },
     // Internal coordination fields used to safely remove related M7 records.
     isDeleting: { type: Boolean, default: false, select: false },
+    deletionLockToken: { type: String, default: null, select: false },
     activeRelationWrites: { type: Number, default: 0, select: false },
     publishedAt: { type: Date, default: Date.now },
   },

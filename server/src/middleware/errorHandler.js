@@ -6,11 +6,22 @@ const notFound = (req, res, next) => {
 };
 
 const errorHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  if (res.headersSent) return next(err);
+
+  const candidateStatus = err.statusCode || err.status || res.statusCode;
+  const statusCode = Number.isInteger(candidateStatus) && candidateStatus >= 400 && candidateStatus <= 599
+    ? candidateStatus
+    : 500;
+  const isServerError = statusCode >= 500;
+  if (isServerError && process.env.NODE_ENV !== 'production') {
+    console.error(`[${req.method} ${req.originalUrl}]`, err.stack || err);
+  }
 
   res.status(statusCode).json({
     success: false,
-    message: err.message || 'Internal Server Error',
+    message: isServerError && process.env.NODE_ENV === 'production'
+      ? 'Internal Server Error'
+      : err.message || 'Internal Server Error',
   });
 };
 

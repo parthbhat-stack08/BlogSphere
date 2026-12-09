@@ -19,18 +19,26 @@ const addBookmark = async (req, res, next) => {
     if (!validId(req.params.blogId)) return res.status(400).json({ success: false, message: 'Invalid blog ID' });
     const blog = await acquirePublishedBlogRelationWrite(req.params.blogId);
     if (!blog) return res.status(404).json({ success: false, message: 'Blog not found' });
+    let operationError;
+    let response;
     try {
       if (await Bookmark.exists({ blog: blog._id, user: req.user._id })) {
-        return res.status(400).json({ success: false, message: 'Blog is already bookmarked' });
+        response = { status: 400, body: { success: false, message: 'Blog is already bookmarked' } };
+      } else {
+        const bookmark = await Bookmark.create({ blog: blog._id, user: req.user._id });
+        response = { status: 201, body: { success: true, message: 'Blog bookmarked successfully', data: bookmark } };
       }
-      const bookmark = await Bookmark.create({ blog: blog._id, user: req.user._id });
-      return res.status(201).json({ success: true, message: 'Blog bookmarked successfully', data: bookmark });
     } catch (error) {
-      if (error.code === 11000) return res.status(400).json({ success: false, message: 'Blog is already bookmarked' });
-      throw error;
+      if (error.code === 11000) {
+        response = { status: 400, body: { success: false, message: 'Blog is already bookmarked' } };
+      } else {
+        operationError = error;
+        throw error;
+      }
     } finally {
-      await releaseBlogRelationWrite(blog._id);
+      await releaseBlogRelationWrite(blog._id, operationError);
     }
+    return res.status(response.status).json(response.body);
   } catch (error) { return next(error); }
 };
 
