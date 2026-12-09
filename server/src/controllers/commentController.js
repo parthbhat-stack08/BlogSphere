@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Blog from '../models/Blog.js';
 import Comment from '../models/Comment.js';
+import { acquirePublishedBlogRelationWrite, releaseBlogRelationWrite } from '../utils/blogRelationWrite.js';
 
 const validId = (id) => mongoose.isValidObjectId(id);
 const commentView = (query) => query.populate('author', 'name avatar');
@@ -20,12 +21,16 @@ const createComment = async (req, res, next) => {
     if (!validId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid blog ID' });
     const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
     if (!content || content.length > 1000) return res.status(400).json({ success: false, message: 'Comment must be between 1 and 1000 characters' });
-    const blog = await Blog.findOne({ _id: req.params.id, status: 'published' }).select('_id');
+    const blog = await acquirePublishedBlogRelationWrite(req.params.id);
     if (!blog) return res.status(404).json({ success: false, message: 'Blog not found' });
-    const comment = await Comment.create({ blog: blog._id, author: req.user._id, content });
-    await Blog.updateOne({ _id: blog._id, status: 'published' }, { $inc: { commentsCount: 1 } });
-    const populated = await commentView(Comment.findById(comment._id)).lean();
-    return res.status(201).json({ success: true, message: 'Comment created successfully', data: populated });
+    try {
+      const comment = await Comment.create({ blog: blog._id, author: req.user._id, content });
+      await Blog.updateOne({ _id: blog._id }, { $inc: { commentsCount: 1 } });
+      const populated = await commentView(Comment.findById(comment._id)).lean();
+      return res.status(201).json({ success: true, message: 'Comment created successfully', data: populated });
+    } finally {
+      await releaseBlogRelationWrite(blog._id);
+    }
   } catch (error) { return next(error); }
 };
 

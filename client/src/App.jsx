@@ -16,6 +16,13 @@ import Dashboard from './pages/Dashboard';
 import CreateBlog from './pages/CreateBlog';
 import EditBlog from './pages/EditBlog';
 import Bookmarks from './pages/Bookmarks';
+import AdminDashboard from './pages/AdminDashboard';
+import AdminBlogs from './pages/AdminBlogs';
+import AdminUsers from './pages/AdminUsers';
+import AdminCategories from './pages/AdminCategories';
+import AdminInquiries from './pages/AdminInquiries';
+import AdminLayout from './components/layout/AdminLayout';
+import AdminRoute from './components/auth/AdminRoute';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 
@@ -40,12 +47,24 @@ function App() {
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/blogs/create" element={<ProtectedRoute><CreateBlog /></ProtectedRoute>} />
             <Route path="/blogs/edit/:id" element={<ProtectedRoute><EditBlog /></ProtectedRoute>} />
+            <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+              <Route index element={<AdminDashboard />} />
+              <Route path="blogs" element={<AdminBlogs />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="categories" element={<AdminCategories />} />
+              <Route path="inquiries" element={<AdminInquiries />} />
+              <Route path="*" element={<AdminAreaNotFound />} />
+            </Route>
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </AuthProvider>
     </BrowserRouter>
   );
+}
+
+function AdminAreaNotFound() {
+  return <section className="admin-page"><span className="hero-label">ADMIN AREA</span><h1 className="section-title">Page not found</h1><p className="text-muted">Choose a section from the admin menu.</p></section>;
 }
 
 export default App;

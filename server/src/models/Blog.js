@@ -16,6 +16,9 @@ const blogSchema = new mongoose.Schema(
     likesCount: { type: Number, default: 0 },
     commentsCount: { type: Number, default: 0 },
     isFeatured: { type: Boolean, default: false },
+    // Internal coordination fields used to safely remove related M7 records.
+    isDeleting: { type: Boolean, default: false, select: false },
+    activeRelationWrites: { type: Number, default: 0, select: false },
     publishedAt: { type: Date, default: Date.now },
   },
   { timestamps: true }

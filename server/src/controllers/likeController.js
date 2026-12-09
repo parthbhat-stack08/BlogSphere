@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Blog from '../models/Blog.js';
 import Like from '../models/Like.js';
+import { acquirePublishedBlogRelationWrite, releaseBlogRelationWrite } from '../utils/blogRelationWrite.js';
 
 const validId = (id) => mongoose.isValidObjectId(id);
 const blogMutationLocks = new Map();
@@ -22,22 +23,26 @@ const addLike = async (req, res, next) => {
   try {
     if (!validId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid blog ID' });
     return await withBlogMutationLock(req.params.id, async () => {
-      const blog = await Blog.findOne({ _id: req.params.id, status: 'published' }).select('_id');
+      const blog = await acquirePublishedBlogRelationWrite(req.params.id);
       if (!blog) return res.status(404).json({ success: false, message: 'Blog not found' });
-      if (await Like.exists({ blog: blog._id, user: req.user._id })) {
-        return res.status(400).json({ success: false, message: 'You have already liked this blog' });
+      try {
+        if (await Like.exists({ blog: blog._id, user: req.user._id })) {
+          return res.status(400).json({ success: false, message: 'You have already liked this blog' });
+        }
+        try { await Like.create({ blog: blog._id, user: req.user._id }); }
+        catch (error) {
+          if (error.code === 11000) return res.status(400).json({ success: false, message: 'You have already liked this blog' });
+          throw error;
+        }
+        const updated = await Blog.findByIdAndUpdate(blog._id, { $inc: { likesCount: 1 } }, { new: true }).select('_id likesCount');
+        if (!updated) {
+          await Like.deleteOne({ blog: blog._id, user: req.user._id });
+          return res.status(404).json({ success: false, message: 'Blog not found' });
+        }
+        return res.status(201).json({ success: true, message: 'Blog liked successfully', data: { liked: true, likesCount: updated.likesCount } });
+      } finally {
+        await releaseBlogRelationWrite(blog._id);
       }
-      try { await Like.create({ blog: blog._id, user: req.user._id }); }
-      catch (error) {
-        if (error.code === 11000) return res.status(400).json({ success: false, message: 'You have already liked this blog' });
-        throw error;
-      }
-      const updated = await Blog.findOneAndUpdate({ _id: blog._id, status: 'published' }, { $inc: { likesCount: 1 } }, { new: true }).select('_id likesCount');
-      if (!updated) {
-        await Like.deleteOne({ blog: blog._id, user: req.user._id });
-        return res.status(404).json({ success: false, message: 'Blog not found' });
-      }
-      return res.status(201).json({ success: true, message: 'Blog liked successfully', data: { liked: true, likesCount: updated.likesCount } });
     });
   } catch (error) { return next(error); }
 };

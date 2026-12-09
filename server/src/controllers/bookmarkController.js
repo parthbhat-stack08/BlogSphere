@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Blog from '../models/Blog.js';
 import Bookmark from '../models/Bookmark.js';
+import { acquirePublishedBlogRelationWrite, releaseBlogRelationWrite } from '../utils/blogRelationWrite.js';
 
 const validId = (id) => mongoose.isValidObjectId(id);
 
@@ -16,17 +17,19 @@ const getBookmarks = async (req, res, next) => {
 const addBookmark = async (req, res, next) => {
   try {
     if (!validId(req.params.blogId)) return res.status(400).json({ success: false, message: 'Invalid blog ID' });
-    const blog = await Blog.findOne({ _id: req.params.blogId, status: 'published' }).select('_id');
+    const blog = await acquirePublishedBlogRelationWrite(req.params.blogId);
     if (!blog) return res.status(404).json({ success: false, message: 'Blog not found' });
-    if (await Bookmark.exists({ blog: blog._id, user: req.user._id })) {
-      return res.status(400).json({ success: false, message: 'Blog is already bookmarked' });
-    }
     try {
+      if (await Bookmark.exists({ blog: blog._id, user: req.user._id })) {
+        return res.status(400).json({ success: false, message: 'Blog is already bookmarked' });
+      }
       const bookmark = await Bookmark.create({ blog: blog._id, user: req.user._id });
       return res.status(201).json({ success: true, message: 'Blog bookmarked successfully', data: bookmark });
     } catch (error) {
       if (error.code === 11000) return res.status(400).json({ success: false, message: 'Blog is already bookmarked' });
       throw error;
+    } finally {
+      await releaseBlogRelationWrite(blog._id);
     }
   } catch (error) { return next(error); }
 };
